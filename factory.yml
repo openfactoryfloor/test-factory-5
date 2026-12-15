@@ -1,0 +1,38 @@
+# The factory's rules for this repository, from Open Factory Floor's starter at v0.116.0.
+# What each key means: https://github.com/openfactoryfloor/factory/blob/main/spec/factory-file.md
+
+spec: factory/0.1
+factory: "openfactoryfloor"       # a name for the group of repositories run this way
+building: "openfactoryfloor/test-factory-5"
+branch: "main"
+
+intake:
+  # The independent review. A change that touches only these paths needs no review.
+  # Start narrow. Every path you add here is a path nobody has to look at.
+  - station: qa
+    uses: independent-review
+    standard: docs/REVIEW_STANDARD.md
+    skip_when_only: ["**/*.md"]
+    # Prose that is reviewed all the same, because it steers the work: the file your agents read before they start.
+    never_skip: ["**/AGENTS.md", "**/CLAUDE.md"]
+    # The automatic reviewer, with your own AI credential: https://openfactoryfloor.org/guides/automatic-reviewer/
+    automatic:
+      account: github-actions[bot]
+      passes: [code]          # add high to let its pass stand for high-risk changes too
+
+# What needs extra care, and why. The `why` is shown to the reviewer, so write it for them:
+# say what goes wrong for a real person if this code is wrong.
+risk:
+  - area: release tooling
+    why: These workflows build and release everything else, with credentials that can write to production
+    paths: [.github/workflows/**]
+
+# Lessons: a short file of what changes were sent back for, given to every review and every build. Once a day, as soon
+# as two send-backs wait, they become one request for a lesson in this hopper; a person approves each change to it.
+lessons:
+  file: docs/LESSONS.md
+
+hoppers:
+  - id: lessons
+    label: lesson
+    lessons: true
