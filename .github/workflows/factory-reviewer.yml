@@ -1,0 +1,43 @@
+# Open Factory Floor's automatic reviewer, at its release v0.116.0 (42f27814c0fac390875a03a762d8bc2ffcfdc2e2). It starts when factory-pull-request.yml
+# has finished, reads the change against docs/REVIEW_STANDARD.md, and records the result, signed with the
+# repository secret FACTORY_REVIEWER_KEY. It reaches its model with your own AI credential, the repository secret
+# CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY; until one is there it reviews nothing and says so on each pull request.
+# How it works: https://github.com/openfactoryfloor/factory/blob/main/docs/AUTOMATIC_REVIEWER.md
+
+name: factory-reviewer
+
+on:
+  workflow_run:
+    workflows: [factory-pull-request]
+    types: [completed]
+  # To start a review by hand: of an outside contribution, or again after a check was re-run.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+      force:
+        description: Review even though the author cannot write to this repository
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  review:
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+      checks: read
+    uses: openfactoryfloor/factory/.github/workflows/reviewer.yml@42f27814c0fac390875a03a762d8bc2ffcfdc2e2
+    with:
+      factory_ref: 42f27814c0fac390875a03a762d8bc2ffcfdc2e2
+      pr: ${{ inputs.pr }}
+      force: ${{ inputs.force || false }}
+    secrets:
+      reviewer_key: ${{ secrets.FACTORY_REVIEWER_KEY }}
+      claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Only if factory.yml names sinks under `events:` (v0.110.0 or later): sends the events the review made, at once.
+      events: ${{ secrets.FACTORY_EVENTS }}
